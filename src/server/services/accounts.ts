@@ -14,7 +14,11 @@ import { checkDeviceOnSignup, logLoginEvent, type ClientDevice } from "./devices
 
 /**
  * Sign-up is only an application: no password yet. Re-applying with the same
- * email while still pending just updates the details.
+ * email while still pending changes nothing: the form is unauthenticated, so
+ * letting it overwrite the name / WhatsApp number would let anyone who knows an
+ * applicant's email redirect the team's contact to themselves. The caller still
+ * shows the usual "application received" message, so the form doesn't reveal
+ * which emails have applied.
  */
 export async function registerApplicant(input: { fullName: string; email: string; whatsapp: string }, device: ClientDevice): Promise<User> {
   await checkDeviceOnSignup(device, input.email);
@@ -22,12 +26,8 @@ export async function registerApplicant(input: { fullName: string; email: string
   const existing = await db.query.users.findFirst({ where: eq(schema.users.email, input.email) });
   if (existing) {
     if (existing.role === "MEMBER" && existing.status === "PENDING_REVIEW" && !existing.passwordHash) {
-      const [user] = await db
-        .update(schema.users)
-        .set({ fullName: input.fullName, whatsapp: input.whatsapp })
-        .where(eq(schema.users.id, existing.id))
-        .returning();
-      return user;
+      await audit({ action: "user.reapplied", targetType: "user", targetId: existing.id });
+      return existing;
     }
     throw new AppError("CONFLICT", "This email is already registered.", { email: "Already registered — log in with the ID our team sent you." });
   }
