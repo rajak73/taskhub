@@ -22,6 +22,12 @@ const schema = z
     GROQ_MODEL: z.string().default("llama-3.1-8b-instant"),
     /** Lets you run a production build locally with test payments. Never set on a real server. */
     ALLOW_MOCK_PAYMENTS: z.enum(["true", "false"]).default("false"),
+    /**
+     * How many proxies sit in front of the app and append to X-Forwarded-For (Vercel/Nginx: 1,
+     * Cloudflare → Nginx: 2). The client IP is read from that position, never from the
+     * client-controlled first entry. 0 = no proxy: forwarded headers are ignored.
+     */
+    TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   })
   .superRefine((v, ctx) => {

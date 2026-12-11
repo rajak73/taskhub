@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, ne } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import { env } from "@/server/env";
 import type { User } from "@/server/db/schema";
@@ -71,4 +71,12 @@ export async function destroyCurrentSession(): Promise<void> {
 
 export async function destroyAllSessionsFor(userId: string): Promise<void> {
   await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
+}
+
+/** Signs the user out everywhere except this browser (e.g. after a password change). */
+export async function destroyOtherSessionsFor(userId: string): Promise<void> {
+  const sid = await readSessionId();
+  await db
+    .delete(schema.sessions)
+    .where(sid ? and(eq(schema.sessions.userId, userId), ne(schema.sessions.id, sid)) : eq(schema.sessions.userId, userId));
 }

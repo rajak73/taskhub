@@ -12,6 +12,8 @@ import { destroyAllSessionsFor } from "@/server/auth/session";
 import { AppError, notFound } from "@/server/errors";
 import { decideLogin, deviceLabel, LOCKING_OUTCOMES, OUTCOME_MESSAGE, type LoginOutcome } from "@/server/domain/device-policy";
 import type { User } from "@/server/db/schema";
+import { clientIpFromHeaders } from "@/lib/client-ip";
+import { env } from "@/server/env";
 
 /** What the browser sends with login/sign-up (see components/shared/device-fields.tsx). */
 export type ClientDevice = { deviceKey?: string; fingerprint?: string; details?: Record<string, unknown> };
@@ -22,7 +24,7 @@ export async function requestMeta() {
   try {
     const h = await headers();
     return {
-      ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local",
+      ip: clientIpFromHeaders(h, env().TRUSTED_PROXY_HOPS),
       userAgent: h.get("user-agent")?.slice(0, 400) ?? null,
     };
   } catch {
