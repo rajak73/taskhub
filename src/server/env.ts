@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "@/lib/zod-messages";
 
 /**
  * Single source of truth for configuration. Validated once at startup so a

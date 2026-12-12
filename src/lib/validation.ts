@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-messages";
 
 /**
  * Reusable field schemas for HTML form input. Browsers send everything as
@@ -33,7 +34,7 @@ export const zPhone = z
 export const zOptionalPhone = z.preprocess(emptyToUndefined, zPhone.optional());
 
 export const zInt = (min: number, max: number) =>
-  z.preprocess(emptyToUndefined, z.coerce.number({ invalid_type_error: "Enter a number" }).int().min(min).max(max));
+  z.preprocess(emptyToUndefined, z.coerce.number({ error: (issue) => (issue.code === "invalid_type" ? "Enter a number" : undefined) }).int().min(min).max(max));
 
 export const zCheckbox = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
 

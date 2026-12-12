@@ -35,7 +35,7 @@ const deviceFields = {
     } catch {
       return undefined;
     }
-  }, z.record(z.unknown()).optional()),
+  }, z.record(z.string(), z.unknown()).optional()),
 };
 
 export const signupInput = z.object({
@@ -116,7 +116,7 @@ export const settingsInput = z.object({
 export const guideImportIdInput = z.object({ importId: zId });
 export const deleteCatalogInput = z.object({
   id: zId,
-  confirm: z.literal("DELETE", { errorMap: () => ({ message: "Type DELETE to confirm" }) }),
+  confirm: z.literal("DELETE", { error: "Type DELETE to confirm" }),
 });
 
 export const changeStatusInput = z.object({
@@ -173,7 +173,7 @@ export const moveTaskInput = z.object({ taskId: zId, direction: z.enum(["up", "d
 
 export const deleteTaskInput = z.object({
   taskId: zId,
-  confirm: z.literal("DELETE", { errorMap: () => ({ message: "Type DELETE to confirm" }) }),
+  confirm: z.literal("DELETE", { error: "Type DELETE to confirm" }),
 });
 
 export const reviewInput = z
