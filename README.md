@@ -174,8 +174,15 @@ drizzle/                     Generated SQL migrations
 - Run `npm run db:migrate` on every deploy.
 - Change the seeded admin's password (or seed with a strong one).
 - Daily database backups.
-- The login/signup rate limiter is in memory (`lib/rate-limit.ts`). If you run more than one
-  server instance, swap it for Redis — the function signature stays the same.
+- The login/signup rate limiter is in memory (`lib/rate-limit.ts`, bounded to 50,000 keys). If you
+  run more than one server instance, swap it for Redis — the function signature stays the same.
+- `TRUSTED_PROXY_HOPS`: how many proxies append to `X-Forwarded-For` in front of the app
+  (default `1`: Vercel, Render, or one Nginx; `2` for Cloudflare → Nginx). The client IP used for
+  rate limits and login logs is read from that position, never from the client-controlled first
+  entry. Don't expose `next start` directly to the internet without a proxy.
+- Razorpay webhooks for a subscription that isn't in the database yet are answered with 500 for
+  up to 6 hours so Razorpay redelivers them; older ones are kept in the audit log
+  (`billing.event_unmatched`) instead of being retried forever.
 
 Works on any Node host (a VPS with PM2, Railway, Render, Fly.io) with a managed Postgres
 (Neon, Supabase, RDS, or Postgres on the same VPS).
@@ -184,9 +191,12 @@ Works on any Node host (a VPS with PM2, Railway, Render, Fly.io) with a managed 
 
 ## 5. What's tested
 
-- **Unit tests** (`npm test`, 16 tests): task access (free / grant / subscription / unpublished),
+- **Unit tests** (`npm test`, 57 tests): task access (free / grant / subscription / unpublished),
   subscription grace and cancellation, grant expiry and revoke, status transitions, Razorpay
-  webhook signature, event parsing and checkout signature.
+  webhook signature, event parsing and checkout signature, billing status rules and month
+  arithmetic, client-IP trust rules, the rate limiter.
+- **CI** (`.github/workflows/ci.yml`) runs `npm ci`, the typecheck, the unit tests and
+  `npm run build` on every push and pull request.
 - **End-to-end browser run** (25 checks) of every flow above, including: locked content not
   leaking to the browser, member can't reach admin, second member never sees the first,
   suspended member logged out, payment failure then success, mobile layout without sideways scroll.

@@ -77,10 +77,24 @@ export async function submitTask(userId: string, taskId: string, submission: str
     throw badState(existing.status === "COMPLETED" ? "This task is already completed." : "Already submitted — wait for review.");
   }
   const values = { status: "SUBMITTED" as const, submission, submittedAt: new Date() };
-  await db
+  // The status check above can race an admin review or a second submit, so the update itself only
+  // applies while the row is still submittable; otherwise nothing is written and we report why.
+  const written = await db
     .insert(schema.taskProgress)
     .values({ userId, taskId, ...values })
-    .onConflictDoUpdate({ target: [schema.taskProgress.userId, schema.taskProgress.taskId], set: values });
+    .onConflictDoUpdate({
+      target: [schema.taskProgress.userId, schema.taskProgress.taskId],
+      set: values,
+      setWhere: inArray(schema.taskProgress.status, SUBMITTABLE),
+    })
+    .returning({ id: schema.taskProgress.id });
+  if (written.length === 0) {
+    const now = await db.query.taskProgress.findFirst({
+      columns: { status: true },
+      where: and(eq(schema.taskProgress.userId, userId), eq(schema.taskProgress.taskId, taskId)),
+    });
+    throw badState(now?.status === "COMPLETED" ? "This task is already completed." : "Already submitted — wait for review.");
+  }
 }
 
 // =========================================================== admin

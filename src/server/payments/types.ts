@@ -14,6 +14,8 @@ export type BillingEvent = {
   eventId: string;
   kind: "activated" | "charged" | "past_due" | "halted" | "cancelled" | "completed";
   providerSubscriptionId: string;
+  /** When the provider says the event happened (Razorpay `created_at`). */
+  occurredAt?: Date;
   currentPeriodEnd?: Date;
   payment?: {
     providerPaymentId: string;

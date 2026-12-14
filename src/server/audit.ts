@@ -34,7 +34,9 @@ export type AuditAction =
   | "plan.saved"
   | "subscription.created"
   | "subscription.updated"
-  | "subscription.cancelled";
+  | "subscription.cancelled"
+  | "billing.event_unmatched"
+  | "user.reapplied";
 
 export async function audit(
   entry: {

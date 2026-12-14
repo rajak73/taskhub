@@ -1,21 +1,19 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { action } from "@/server/action";
 import { AppError } from "@/server/errors";
 import { rateLimit } from "@/lib/rate-limit";
 import { changePasswordInput, loginInput, onboardingInput, platformRequestInput, signupInput } from "@/server/schemas";
-import { createSession, destroyCurrentSession } from "@/server/auth/session";
+import { createSession, destroyCurrentSession, destroyOtherSessionsFor } from "@/server/auth/session";
+import { clientIp } from "@/server/client-ip";
 import { homeFor } from "@/server/auth/guards";
 import { authenticate, changePassword, registerApplicant, submitOnboarding } from "@/server/services/accounts";
 import { checkDeviceOnLogin } from "@/server/services/devices";
 import { createPlatformRequest } from "@/server/services/catalog";
 
 async function clientKey(prefix: string) {
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
-  return `${prefix}:${ip}`;
+  return `${prefix}:${await clientIp()}`;
 }
 
 /** Sign-up is an application only; the form shows a "team will connect you" popup on success. */
@@ -39,7 +37,7 @@ export const loginAction = action({
   input: loginInput,
   handler: async (input) => {
     const ipOk = rateLimit(await clientKey("login"), 20, 15 * 60_000).ok;
-    const idOk = rateLimit(`login:${input.identifier}`, 8, 15 * 60_000).ok;
+    const idOk = rateLimit(`login:${input.identifier.trim().toLowerCase()}`, 8, 15 * 60_000).ok;
     if (!ipOk || !idOk) throw new AppError("RATE_LIMITED", "Too many attempts. Wait 15 minutes and try again.");
     const user = await authenticate(input);
     const deviceId = await checkDeviceOnLogin(user, { deviceKey: input.deviceKey, fingerprint: input.fingerprint, details: input.deviceDetails });
@@ -53,6 +51,7 @@ export const changePasswordAction = action({
   input: changePasswordInput,
   handler: async (input, { user }) => {
     await changePassword(user, input);
+    await destroyOtherSessionsFor(user.id); // a new password signs out every other browser
     redirect(homeFor({ ...user, mustChangePassword: false }));
   },
 });

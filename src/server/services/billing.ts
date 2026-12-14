@@ -8,6 +8,7 @@ import { db, schema } from "@/server/db";
 import { audit } from "@/server/audit";
 import { payments, type BillingEvent, type CheckoutInstructions } from "@/server/payments";
 import { isSubscriptionEntitled } from "@/server/domain/access";
+import { addMonths, nextSubscriptionStatus, unknownSubscriptionAction } from "@/server/domain/billing";
 import { AppError, badState, notFound } from "@/server/errors";
 import { createId } from "@/lib/ids";
 import { isUniqueViolation } from "./accounts";
@@ -143,16 +144,14 @@ export async function cancelSubscription(actorId: string, subscriptionId: string
 
 // =========================================================== events (webhooks + mock)
 
-const STATUS_FOR: Record<BillingEvent["kind"], SubscriptionStatus> = {
-  activated: "ACTIVE",
-  charged: "ACTIVE",
-  past_due: "PAST_DUE",
-  halted: "EXPIRED",
-  cancelled: "CANCELLED",
-  completed: "EXPIRED",
-};
+/** Thrown for an event whose subscription row doesn't exist yet; the webhook answers 500 so it's redelivered. */
+export class UnknownSubscriptionError extends Error {}
 
-/** Idempotent: re-delivered events (same eventId) are ignored. */
+/**
+ * Idempotent: re-delivered events (same eventId) are ignored. An event for a subscription we
+ * don't know yet is NOT recorded as processed (the transaction rolls back), so the provider
+ * retries it; once it's too old to be a race, it's parked in the audit log instead.
+ */
 export async function applyBillingEvents(providerName: string, events: BillingEvent[]): Promise<void> {
   for (const ev of events) {
     await db.transaction(async (tx) => {
@@ -167,12 +166,24 @@ export async function applyBillingEvents(providerName: string, events: BillingEv
         where: eq(schema.subscriptions.providerSubscriptionId, ev.providerSubscriptionId),
       });
       if (!sub) {
-        console.warn("[billing] event for unknown subscription", providerName, ev.providerSubscriptionId);
+        if (unknownSubscriptionAction(ev.occurredAt) === "retry") {
+          throw new UnknownSubscriptionError(`${providerName} event ${ev.eventId} for unknown subscription ${ev.providerSubscriptionId}`);
+        }
+        console.warn("[billing] parking old event for unknown subscription", providerName, ev.providerSubscriptionId);
+        await audit(
+          {
+            action: "billing.event_unmatched",
+            targetType: "subscription",
+            targetId: ev.providerSubscriptionId,
+            meta: { provider: providerName, eventId: ev.eventId, event: ev.kind, payment: ev.payment ?? null },
+          },
+          tx,
+        );
         return;
       }
 
-      // A member's own cancellation wins over a late "charged" for the same period.
-      const status = sub.status === "CANCELLED" && ev.kind === "charged" ? "CANCELLED" : STATUS_FOR[ev.kind];
+      // A member's own cancellation wins over a late "activated" / "charged" for the same period.
+      const status = nextSubscriptionStatus(sub.status, ev.kind);
       await tx
         .update(schema.subscriptions)
         .set({ status, ...(ev.currentPeriodEnd ? { currentPeriodEnd: ev.currentPeriodEnd } : {}) })
@@ -209,8 +220,7 @@ export async function simulateMockPayment(userId: string, providerSubscriptionId
   });
   if (!sub) throw notFound("Subscription");
 
-  const periodEnd = new Date();
-  periodEnd.setMonth(periodEnd.getMonth() + sub.plan.intervalMonths);
+  const periodEnd = addMonths(new Date(), sub.plan.intervalMonths);
   const paymentId = `mock_pay_${createId()}`;
 
   await applyBillingEvents("mock", [
@@ -245,8 +255,7 @@ export async function confirmRazorpayCheckout(
   if (!sub) throw notFound("Subscription");
 
   // Provisional period end; the subscription.charged webhook overwrites it with the exact value.
-  const periodEnd = new Date();
-  periodEnd.setMonth(periodEnd.getMonth() + sub.plan.intervalMonths);
+  const periodEnd = addMonths(new Date(), sub.plan.intervalMonths);
   await applyBillingEvents(provider.name, [
     {
       eventId: `checkout:${input.paymentId}`,

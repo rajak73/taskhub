@@ -1,5 +1,25 @@
+# dependencies
 node_modules
+
+# next.js / build output
 .next
-.env
+out
+build
 *.tsbuildinfo
 next-env.d.ts
+
+# env files (keep the template)
+.env*
+!.env.example
+
+# tests / tooling
+coverage
+.vercel
+
+# logs and OS files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+*.pem
