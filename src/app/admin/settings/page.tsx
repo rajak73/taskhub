@@ -4,10 +4,12 @@ import { ActionForm } from "@/components/ui/action-form";
 import { Checkbox, Input } from "@/components/ui/fields";
 import { SubmitButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
+  await requireAdmin();
   const s = await getSettings();
   return (
     <>

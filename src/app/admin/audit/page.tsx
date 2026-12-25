@@ -1,10 +1,12 @@
 import { listAuditLog } from "@/server/services/members";
 import { Card, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { formatDateTime } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Audit log" };
 
 export default async function AuditPage() {
+  await requireAdmin();
   const rows = await listAuditLog();
   return (
     <>

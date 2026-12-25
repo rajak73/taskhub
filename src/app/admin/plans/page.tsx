@@ -8,6 +8,7 @@ import { Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/p
 import { formatRupees } from "@/lib/format";
 import { env } from "@/server/env";
 import type { Plan } from "@/server/db/schema";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Plans" };
 
@@ -36,6 +37,7 @@ function PlanForm({ plan }: { plan?: Plan }) {
 }
 
 export default async function PlansPage() {
+  await requireAdmin();
   const plans = await adminListPlans();
   const provider = env().PAYMENT_PROVIDER;
 

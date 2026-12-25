@@ -5,10 +5,12 @@ import { Card, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { MembersTable } from "@/components/admin/members-table";
 import { cn } from "@/lib/cn";
 import { humanize } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Members" };
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const status = (accountStatusEnum.enumValues as readonly string[]).includes(sp.status ?? "") ? (sp.status as AccountStatus) : undefined;
   const q = sp.q?.trim().slice(0, 80) || undefined;

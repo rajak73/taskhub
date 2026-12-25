@@ -4,12 +4,14 @@ import { progressStatusEnum, type ProgressStatus } from "@/server/db/schema";
 import { Card, EmptyState, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { formatDateTime, humanize } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Submissions" };
 
 const TABS: ProgressStatus[] = ["SUBMITTED", "CHANGES_REQUESTED", "COMPLETED", "IN_PROGRESS"];
 
 export default async function SubmissionsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const status = (progressStatusEnum.enumValues as readonly string[]).includes(sp.status ?? "") ? (sp.status as ProgressStatus) : "SUBMITTED";
   const rows = await listSubmissions(status);

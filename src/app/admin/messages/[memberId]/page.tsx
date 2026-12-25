@@ -6,8 +6,10 @@ import { adminSendMessageAction } from "@/server/actions/admin";
 import { PageHeader } from "@/components/ui/primitives";
 import { AccountStatusBadge } from "@/components/ui/status-badges";
 import { Chat } from "@/components/shared/chat";
+import { requireAdmin } from "@/server/auth/guards";
 
 export default async function AdminThreadPage({ params }: { params: Promise<{ memberId: string }> }) {
+  await requireAdmin();
   const { memberId } = await params;
   const { member } = await loadOr404(getMemberDetail(memberId));
   const messages = await getThreadMessages(member.id, "admin");

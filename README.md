@@ -99,7 +99,7 @@ src/
   app/                       Pages only. Thin: load data via services, render components.
     (auth)/                  login, signup, onboarding, pending
     app/                     member area   (guarded by requireApprovedMember in layout.tsx)
-    admin/                   admin area    (guarded by requireAdmin in layout.tsx)
+    admin/                   admin area    (requireAdmin in every page; admin-guard.test.ts checks them all)
     api/webhooks/razorpay/   Razorpay → us
     api/health/              uptime check
   components/

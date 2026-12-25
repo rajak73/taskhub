@@ -5,10 +5,12 @@ import { Card, CardBody, CardHeader, PageHeader, Stat, Table, Td } from "@/compo
 import { MembersTable } from "@/components/admin/members-table";
 import { formatDateTime } from "@/lib/format";
 import { getSettings } from "@/server/services/settings";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Admin" };
 
 export default async function AdminHome() {
+  await requireAdmin();
   const [stats, applicants, submissions, settings] = await Promise.all([
     adminStats(),
     listMembers({ status: "PENDING_REVIEW" }),

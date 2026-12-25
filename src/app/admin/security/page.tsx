@@ -6,10 +6,12 @@ import { SubmitButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { LoginOutcomeBadge } from "@/components/admin/login-outcome-badge";
 import { formatDateTime } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Security" };
 
 export default async function SecurityPage() {
+  await requireAdmin();
   const { locked, banned, events } = await securityOverview();
   return (
     <>
