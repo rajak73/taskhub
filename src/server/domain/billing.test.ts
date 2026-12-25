@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, nextSubscriptionStatus, unknownSubscriptionAction, UNKNOWN_SUBSCRIPTION_RETRY_MS } from "./billing";
+import { addMonths, nextSubscriptionState, nextSubscriptionStatus, unknownSubscriptionAction, UNKNOWN_SUBSCRIPTION_RETRY_MS, type SubscriptionState } from "./billing";
+import type { BillingEvent } from "@/server/payments/types";
 
 describe("addMonths", () => {
   const d = (s: string) => new Date(s);
@@ -27,6 +28,27 @@ describe("nextSubscriptionStatus", () => {
     expect(nextSubscriptionStatus("CANCELLED", "activated")).toBe("CANCELLED");
     expect(nextSubscriptionStatus("CANCELLED", "past_due")).toBe("CANCELLED");
     expect(nextSubscriptionStatus("CANCELLED", "completed")).toBe("EXPIRED");
+  });
+});
+
+describe("nextSubscriptionState", () => {
+  const t = (day: number) => new Date(Date.UTC(2026, 11, day));
+  const pending: SubscriptionState = { status: "PENDING", currentPeriodEnd: null, lastEventAt: null };
+  const activated: BillingEvent = { eventId: "1", providerSubscriptionId: "sub", kind: "activated", occurredAt: t(1), currentPeriodEnd: t(31) };
+  const renewalFailed: BillingEvent = { eventId: "2", providerSubscriptionId: "sub", kind: "past_due", occurredAt: t(31), currentPeriodEnd: t(31) };
+  const retryCharged: BillingEvent = { eventId: "3", providerSubscriptionId: "sub", kind: "charged", occurredAt: t(32), currentPeriodEnd: t(62) };
+  const replay = (events: BillingEvent[]) => events.reduce((sub, ev) => nextSubscriptionState(sub, ev) ?? sub, pending);
+
+  it("ends in the same state whatever order Razorpay delivers in", () => {
+    const paid = { status: "ACTIVE", currentPeriodEnd: t(62), lastEventAt: t(32) };
+    expect(replay([activated, renewalFailed, retryCharged])).toEqual(paid);
+    expect(replay([activated, retryCharged, renewalFailed])).toEqual(paid);
+    expect(replay([retryCharged, activated, renewalFailed])).toEqual(paid);
+  });
+  it("lets a newer event downgrade, and applies undated events", () => {
+    const halted: BillingEvent = { eventId: "4", providerSubscriptionId: "sub", kind: "halted", occurredAt: t(40) };
+    expect(replay([activated, retryCharged, halted])).toMatchObject({ status: "EXPIRED", currentPeriodEnd: t(62) });
+    expect(nextSubscriptionState(pending, { kind: "activated", currentPeriodEnd: t(31) })).toEqual({ status: "ACTIVE", currentPeriodEnd: t(31), lastEventAt: null });
   });
 });
 

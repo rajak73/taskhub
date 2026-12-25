@@ -8,7 +8,7 @@ import { db, schema } from "@/server/db";
 import { audit } from "@/server/audit";
 import { payments, type BillingEvent, type CheckoutInstructions } from "@/server/payments";
 import { isSubscriptionEntitled } from "@/server/domain/access";
-import { addMonths, nextSubscriptionStatus, unknownSubscriptionAction } from "@/server/domain/billing";
+import { addMonths, nextSubscriptionState, unknownSubscriptionAction } from "@/server/domain/billing";
 import { AppError, badState, notFound } from "@/server/errors";
 import { createId } from "@/lib/ids";
 import { isUniqueViolation } from "./accounts";
@@ -182,12 +182,8 @@ export async function applyBillingEvents(providerName: string, events: BillingEv
         return;
       }
 
-      // A member's own cancellation wins over a late "activated" / "charged" for the same period.
-      const status = nextSubscriptionStatus(sub.status, ev.kind);
-      await tx
-        .update(schema.subscriptions)
-        .set({ status, ...(ev.currentPeriodEnd ? { currentPeriodEnd: ev.currentPeriodEnd } : {}) })
-        .where(eq(schema.subscriptions.id, sub.id));
+      const next = nextSubscriptionState(sub, ev);
+      if (next) await tx.update(schema.subscriptions).set(next).where(eq(schema.subscriptions.id, sub.id));
 
       if (ev.payment) {
         await tx
@@ -203,10 +199,8 @@ export async function applyBillingEvents(providerName: string, events: BillingEv
           .onConflictDoNothing();
       }
 
-      await audit(
-        { action: "subscription.updated", targetType: "subscription", targetId: sub.id, meta: { event: ev.kind, from: sub.status, to: status } },
-        tx,
-      );
+      const meta = { event: ev.kind, from: sub.status, to: next?.status ?? sub.status, ...(!next && { stale: true }) };
+      await audit({ action: "subscription.updated", targetType: "subscription", targetId: sub.id, meta }, tx);
     });
   }
 }

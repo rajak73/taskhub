@@ -431,6 +431,8 @@ export const subscriptions = pgTable(
     providerSubscriptionId: text("provider_subscription_id").notNull().unique(),
     status: subscriptionStatusEnum("status").notNull().default("PENDING"),
     currentPeriodEnd: ts("current_period_end"),
+    /** Provider time of the newest event applied; older events arriving late are ignored. */
+    lastEventAt: ts("last_event_at"),
     cancelledAt: ts("cancelled_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

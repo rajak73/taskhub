@@ -26,6 +26,25 @@ export function nextSubscriptionStatus(current: SubscriptionStatus, kind: Billin
   return STATUS_FOR[kind];
 }
 
+export type SubscriptionState = { status: SubscriptionStatus; currentPeriodEnd: Date | null; lastEventAt: Date | null };
+
+/**
+ * The subscription after an event, or null if the event is stale. Razorpay doesn't deliver
+ * in order, so an event older than the newest one applied (a late "pending" after a renewal
+ * was charged) must not roll the subscription back. Undated events (checkout, mock) always apply.
+ */
+export function nextSubscriptionState(
+  sub: SubscriptionState,
+  ev: Pick<BillingEvent, "kind" | "occurredAt" | "currentPeriodEnd">,
+): SubscriptionState | null {
+  if (ev.occurredAt && sub.lastEventAt && ev.occurredAt < sub.lastEventAt) return null;
+  return {
+    status: nextSubscriptionStatus(sub.status, ev.kind),
+    currentPeriodEnd: ev.currentPeriodEnd ?? sub.currentPeriodEnd,
+    lastEventAt: ev.occurredAt ?? sub.lastEventAt,
+  };
+}
+
 /**
  * Adds calendar months without overflowing into the month after:
  * 31 Jan + 1 month = 28/29 Feb (not 3 Mar). Works in UTC so the server's time zone doesn't matter.
