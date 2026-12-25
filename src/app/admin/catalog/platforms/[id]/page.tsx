@@ -4,8 +4,10 @@ import { loadOr404 } from "@/server/page";
 import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { DeleteCatalogForm, PlatformForm, ProjectForm } from "@/components/admin/catalog-forms";
 import { ProjectStatusBadge } from "@/components/ui/status-badges";
+import { requireAdmin } from "@/server/auth/guards";
 
 export default async function AdminPlatformPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const { id } = await params;
   const platform = await loadOr404(adminGetPlatform(id));
 

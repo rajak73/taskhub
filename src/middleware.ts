@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Cheap first gate: no session cookie → login page. The real checks (valid
- * session, role, account status) happen in each area's layout via guards.
+ * session, role, account status) happen in the pages and layouts via guards.
  */
 const PROTECTED = ["/app", "/admin", "/onboarding", "/pending", "/change-password"];
 

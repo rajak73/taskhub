@@ -80,9 +80,9 @@ Payments start in **test mode** (`PAYMENT_PROVIDER="mock"`): the checkout page s
 - Admin accounts are never device-locked. Limits: a website can't read hardware ids, so a different browser on the same
   laptop counts as a new device; a fingerprint match is a strong hint, not proof.
 
-**Settings** (`/admin/settings`): Payments ON/OFF (OFF = every task open, prices show "Free"), home-page acceptance
-rate, support WhatsApp. **Per-task price** is set per project (₹0 = Free). **Platform requests** from the home page land
-in `/admin/requests`.
+**Settings** (`/admin/settings`): Payments ON/OFF (OFF = every task open; ON = task 1 of each project free, the rest
+need a plan), home-page acceptance rate, support WhatsApp. **Platform requests** from the home page land in
+`/admin/requests`.
 
 **No-contact rule** — enforced by design:
 - Members never see a list of other members, names, phones or emails anywhere.
@@ -99,7 +99,7 @@ src/
   app/                       Pages only. Thin: load data via services, render components.
     (auth)/                  login, signup, onboarding, pending
     app/                     member area   (guarded by requireApprovedMember in layout.tsx)
-    admin/                   admin area    (guarded by requireAdmin in layout.tsx)
+    admin/                   admin area    (requireAdmin in every page; admin-guard.test.ts checks them all)
     api/webhooks/razorpay/   Razorpay → us
     api/health/              uptime check
   components/
@@ -191,10 +191,11 @@ Works on any Node host (a VPS with PM2, Railway, Render, Fly.io) with a managed 
 
 ## 5. What's tested
 
-- **Unit tests** (`npm test`, 57 tests): task access (free / grant / subscription / unpublished),
+- **Unit tests** (`npm test`, 76 tests): task access (free / grant / subscription / unpublished),
   subscription grace and cancellation, grant expiry and revoke, status transitions, Razorpay
-  webhook signature, event parsing and checkout signature, billing status rules and month
-  arithmetic, client-IP trust rules, the rate limiter.
+  webhook signature, event parsing and checkout signature, billing status rules, out-of-order
+  webhooks and month arithmetic, client-IP trust rules, the rate limiter, pricing labels, and
+  every admin page turning away non-admins.
 - **CI** (`.github/workflows/ci.yml`) runs `npm ci`, the typecheck, the unit tests and
   `npm run build` on every push and pull request.
 - **End-to-end browser run** (25 checks) of every flow above, including: locked content not

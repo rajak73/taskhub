@@ -5,7 +5,7 @@
  */
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
-import { and, desc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, ne, notExists, or, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "@/server/db";
 import { audit } from "@/server/audit";
 import { destroyAllSessionsFor } from "@/server/auth/session";
@@ -33,11 +33,12 @@ export async function requestMeta() {
 }
 
 /**
- * Finds (or creates) the device row for this browser. If its id was cleared
- * but the fingerprint matches a device this user already has *on the same
- * network (IP)*, that device is re-used and re-keyed, so clearing storage
- * doesn't look like a new laptop. Fingerprints alone aren't unique (two laptops
- * of the same model can match), so a match from another IP counts as a new device.
+ * Finds (or creates) the device row for this browser. If its id was lost
+ * (cleared storage, Safari's 7-day limit) but the fingerprint matches a device
+ * this user already has, that device is re-used and re-keyed, so it doesn't look
+ * like a new laptop. Fingerprints alone aren't unique (two phones of the same
+ * model can match), so the match also needs the same IP or no live session on
+ * that device. Requiring the IP alone would lock out phone users, whose IP changes.
  */
 async function resolveDevice(tx: Tx, client: Required<Pick<ClientDevice, "deviceKey">> & ClientDevice, userId: string | null) {
   const meta = await requestMeta();
@@ -54,7 +55,16 @@ async function resolveDevice(tx: Tx, client: Required<Pick<ClientDevice, "device
         and(
           eq(schema.userDevices.userId, userId),
           eq(schema.devices.fingerprint, client.fingerprint),
-          or(eq(schema.devices.lastIp, meta.ip), eq(schema.devices.firstIp, meta.ip)),
+          or(
+            eq(schema.devices.lastIp, meta.ip),
+            eq(schema.devices.firstIp, meta.ip),
+            notExists(
+              tx
+                .select({ id: schema.sessions.id })
+                .from(schema.sessions)
+                .where(and(eq(schema.sessions.deviceId, schema.devices.id), gt(schema.sessions.expiresAt, new Date()))),
+            ),
+          ),
         ),
       )
       .limit(1);

@@ -8,8 +8,10 @@ import { SubmitButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { Markdown } from "@/components/ui/markdown";
 import { TaskForm } from "@/components/admin/catalog-forms";
+import { requireAdmin } from "@/server/auth/guards";
 
 export default async function AdminTaskPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const { id } = await params;
   const task = await loadOr404(adminGetTask(id));
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireApprovedMember } from "@/server/auth/guards";
 import { getProjectForMember } from "@/server/services/catalog";
+import { listActivePlans } from "@/server/services/billing";
 import { loadOr404 } from "@/server/page";
 import { enrollAction } from "@/server/actions/member";
 import { ActionForm } from "@/components/ui/action-form";
@@ -9,12 +10,15 @@ import { Alert } from "@/components/ui/alert";
 import { Badge, Card, EmptyState, PageHeader, ProgressBar } from "@/components/ui/primitives";
 import { ProgressBadge, ProjectStatusBadge } from "@/components/ui/status-badges";
 import { groupByChapter } from "@/lib/chapters";
-import { formatTaskPrice } from "@/lib/format";
+import { pricingLabel } from "@/lib/format";
 
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
   const user = await requireApprovedMember();
-  const { project, tasks, enrolled, hasPaidAccess, paymentsEnabled } = await loadOr404(getProjectForMember(projectId, user.id));
+  const [{ project, tasks, enrolled, hasPaidAccess, paymentsEnabled }, [plan]] = await Promise.all([
+    loadOr404(getProjectForMember(projectId, user.id)),
+    listActivePlans(),
+  ]);
   const anyLocked = tasks.some((t) => !t.access.allowed);
   const done = tasks.filter((t) => t.progress === "COMPLETED").length;
   const current = tasks.find((t) => t.progress && t.progress !== "COMPLETED") ?? tasks.find((t) => !t.progress && t.access.allowed);
@@ -30,7 +34,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         title={
           <span className="flex flex-wrap items-center gap-2">
             {project.name} <ProjectStatusBadge status={project.status} />
-            <Badge tone="brand">{formatTaskPrice(project.pricePerTaskPaise, paymentsEnabled)}</Badge>
+            {!hasPaidAccess && <Badge tone="brand">{pricingLabel(paymentsEnabled, plan)}</Badge>}
           </span>
         }
         description={project.description}

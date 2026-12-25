@@ -24,6 +24,7 @@ import { DevicesCard } from "@/components/admin/devices-card";
 import { APP_NAME } from "@/lib/config";
 import { getSettings } from "@/server/services/settings";
 import { env } from "@/server/env";
+import { requireAdmin } from "@/server/auth/guards";
 
 const STATUS_BUTTON: Record<string, { label: string; variant: "primary" | "danger" | "secondary" }> = {
   APPROVED: { label: "Approve", variant: "primary" },
@@ -33,10 +34,11 @@ const STATUS_BUTTON: Record<string, { label: string; variant: "primary" | "dange
 };
 
 export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const { id } = await params;
   const [{ member, contacts, grants, subscriptions, interestedPlatforms }, progress, taskOptions, devices, loginEvents, settings] = await Promise.all([
     loadOr404(getMemberDetail(id)),
-    listMemberProgress(id),
+    listMemberProgress(id, { includeHidden: true }),
     adminListAllTasksForPicker(),
     listMemberDevices(id),
     listLoginEvents({ userId: id, limit: 15 }),

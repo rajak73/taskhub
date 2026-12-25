@@ -49,16 +49,6 @@ export function ProjectForm({ platformId, project }: { platformId: string; proje
         />
         <Input name="sortOrder" type="number" label="Sort order" defaultValue={project?.sortOrder ?? 0} />
       </div>
-      <Input
-        name="priceRupees"
-        type="number"
-        min={0}
-        step="0.01"
-        label="Price per task (₹)"
-        hint="0 = Free. Prices only show when Payments are ON (Settings)."
-        defaultValue={project ? project.pricePerTaskPaise / 100 : 0}
-        wrapperClassName="max-w-48"
-      />
       <Checkbox name="isActive" label="Visible to members" defaultChecked={project?.isActive ?? true} />
       <SubmitButton>{project ? "Save project" : "Create project"}</SubmitButton>
     </ActionForm>

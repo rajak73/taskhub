@@ -14,6 +14,7 @@ import { GuideImportForm } from "@/components/admin/guide-import-form";
 import { groupByChapter } from "@/lib/chapters";
 import { formatDateTime } from "@/lib/format";
 import { getSettings } from "@/server/services/settings";
+import { requireAdmin } from "@/server/auth/guards";
 
 export default async function AdminProjectPage({
   params,
@@ -22,6 +23,7 @@ export default async function AdminProjectPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ published?: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
   const { published } = await searchParams;
   const [pubUpdated, pubAdded, pubRemoved] = (published ?? "").split("-").map(Number);

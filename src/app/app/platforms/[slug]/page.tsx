@@ -5,7 +5,7 @@ import { loadOr404 } from "@/server/page";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { ProjectStatusBadge } from "@/components/ui/status-badges";
 import { getSettings } from "@/server/services/settings";
-import { formatTaskPrice } from "@/lib/format";
+import { pricingLabel } from "@/lib/format";
 
 export default async function PlatformPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -45,7 +45,7 @@ export default async function PlatformPage({ params }: { params: Promise<{ slug:
               </div>
               <p className="mt-1 line-clamp-3 text-sm text-ink-600">{p.description}</p>
               <p className="mt-3 text-xs font-medium text-ink-500">
-                {p.taskCount} task{p.taskCount === 1 ? "" : "s"} · {formatTaskPrice(p.pricePerTaskPaise, settings.paymentsEnabled)}
+                {p.taskCount} task{p.taskCount === 1 ? "" : "s"} · {pricingLabel(settings.paymentsEnabled)}
               </p>
             </Link>
           ))}

@@ -10,6 +10,7 @@ import { Badge, Card, CardBody, CardHeader, PageHeader, Stat } from "@/component
 import { Markdown } from "@/components/ui/markdown";
 import { groupByChapter } from "@/lib/chapters";
 import { formatDateTime } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Guide preview" };
 
@@ -20,6 +21,7 @@ const CHANGE = {
 } as const;
 
 export default async function GuidePreviewPage({ params }: { params: Promise<{ id: string; importId: string }> }) {
+  await requireAdmin();
   const { id, importId } = await params;
   const preview = await loadOr404(getGuideImportPreview(importId));
   if (preview.project.id !== id) notFound();

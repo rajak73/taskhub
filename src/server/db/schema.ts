@@ -180,7 +180,7 @@ export const projects = pgTable(
     name: text("name").notNull(),
     description: text("description").notNull(),
     status: projectStatusEnum("status").notNull().default("LIVE"),
-    /** Price per task in paise. 0 = free (shown as "Free"). */
+    /** Unused: members pay through plans, not per task. Kept so existing values aren't lost. */
     pricePerTaskPaise: integer("price_per_task_paise").notNull().default(0),
     /** The last Markdown guide imported for this project; tasks are built from it. */
     guideMarkdown: text("guide_markdown"),
@@ -431,6 +431,8 @@ export const subscriptions = pgTable(
     providerSubscriptionId: text("provider_subscription_id").notNull().unique(),
     status: subscriptionStatusEnum("status").notNull().default("PENDING"),
     currentPeriodEnd: ts("current_period_end"),
+    /** Provider time of the newest event applied; older events arriving late are ignored. */
+    lastEventAt: ts("last_event_at"),
     cancelledAt: ts("cancelled_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

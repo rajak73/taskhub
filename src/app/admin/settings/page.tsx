@@ -4,10 +4,12 @@ import { ActionForm } from "@/components/ui/action-form";
 import { Checkbox, Input } from "@/components/ui/fields";
 import { SubmitButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
+  await requireAdmin();
   const s = await getSettings();
   return (
     <>
@@ -19,7 +21,7 @@ export default async function SettingsPage() {
             <Checkbox
               name="paymentsEnabled"
               label="Payments ON"
-              hint="OFF (recommended for now): every task is open and prices show as “Free”. ON: per-task prices show and locked tasks need a subscription."
+              hint="OFF (recommended for now): every task is open. ON: task 1 of each project stays free and the rest need a plan."
               defaultChecked={s.paymentsEnabled}
             />
             <Input

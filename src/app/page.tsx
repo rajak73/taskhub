@@ -3,12 +3,13 @@ import { getCurrentUser } from "@/server/auth/session";
 import { homeFor } from "@/server/auth/guards";
 import { listPublicCatalog } from "@/server/services/catalog";
 import { getSettings } from "@/server/services/settings";
+import { listActivePlans } from "@/server/services/billing";
 import { LinkButton } from "@/components/ui/button";
 import { ProjectStatusBadge } from "@/components/ui/status-badges";
 import { PlatformMark } from "@/components/shared/platform-mark";
 import { PlatformRequestForm } from "@/components/shared/platform-request-form";
 import { APP_NAME } from "@/lib/config";
-import { formatTaskPrice, waLink } from "@/lib/format";
+import { pricingLabel, waLink } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ function HeroMockup() {
 
 export default async function Home() {
   // Shown to everyone; logged-in users get a "Dashboard" button instead of login/signup.
-  const [user, platforms, settings] = await Promise.all([getCurrentUser(), listPublicCatalog(), getSettings()]);
+  const [user, platforms, settings, [plan]] = await Promise.all([getCurrentUser(), listPublicCatalog(), getSettings(), listActivePlans()]);
   const home = user ? homeFor(user) : null;
 
   const projectCount = platforms.reduce((n, p) => n + p.projects.length, 0);
@@ -151,7 +152,7 @@ export default async function Home() {
                 <LinkButton href={home} size="lg" variant="light">Open my dashboard →</LinkButton>
               ) : (
                 <>
-                  <LinkButton href="/signup" size="lg" variant="light">Get started — it&apos;s free 🚀</LinkButton>
+                  <LinkButton href="/signup" size="lg" variant="light">Get started — {settings.paymentsEnabled ? "task 1 free" : "it's free"} 🚀</LinkButton>
                   <Link href="/login" className="inline-flex h-11 items-center rounded-lg px-5 text-base font-medium text-white ring-1 ring-white/40 hover:bg-white/10">
                     I have a login ID
                   </Link>
@@ -214,6 +215,7 @@ export default async function Home() {
           <div>
             <h2 className="text-3xl font-bold tracking-tight text-ink-900">Platforms & projects</h2>
             <p className="mt-1 text-ink-600">Har project ki guide chapters aur tasks mein. Login karke poori guide kholo.</p>
+            <p className="mt-1 text-sm font-medium text-brand-700">{pricingLabel(settings.paymentsEnabled, plan)}</p>
           </div>
           <a href="#request" className="text-sm font-medium text-brand-600 hover:underline">Platform nahi mila? →</a>
         </div>
@@ -242,7 +244,7 @@ export default async function Home() {
                         <p className="truncate font-medium text-ink-800">{pr.name}</p>
                         <p className="text-xs text-ink-500">
                           {pr.chapterCount > 0 && `${pr.chapterCount} topic${pr.chapterCount === 1 ? "" : "s"} · `}
-                          {pr.taskCount} task{pr.taskCount === 1 ? "" : "s"} · {formatTaskPrice(pr.pricePerTaskPaise, settings.paymentsEnabled)}
+                          {pr.taskCount} task{pr.taskCount === 1 ? "" : "s"} · {pricingLabel(settings.paymentsEnabled)}
                         </p>
                       </div>
                       <ProjectStatusBadge status={pr.status} />

@@ -40,7 +40,9 @@ export function waLink(phone: string | null | undefined, text?: string): string 
   return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-/** "Free" or "₹50 / task". */
-export function formatTaskPrice(paise: number, paymentsEnabled: boolean): string {
-  return !paymentsEnabled || paise <= 0 ? "Free" : `${formatRupees(paise)} / task`;
+/** What members actually pay: nothing while payments are off, else task 1 is free and a plan unlocks the rest. */
+export function pricingLabel(paymentsEnabled: boolean, plan?: { amountPaise: number; intervalMonths: number }): string {
+  if (!paymentsEnabled) return "All tasks free";
+  if (!plan) return "Task 1 free";
+  return `Task 1 free · ${formatRupees(plan.amountPaise)}/${plan.intervalMonths === 1 ? "month" : `${plan.intervalMonths} months`} for all`;
 }

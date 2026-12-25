@@ -4,12 +4,14 @@ import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, LinkButton } from "@/components/ui/button";
 import { Badge, Card, EmptyState, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { formatDateTime, waLink } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Platform requests" };
 
 const TONE = { NEW: "warning", DONE: "success", DISMISSED: "neutral" } as const;
 
 export default async function RequestsPage() {
+  await requireAdmin();
   const rows = await listPlatformRequests();
   return (
     <>

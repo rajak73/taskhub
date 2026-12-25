@@ -3,10 +3,12 @@ import { adminListSubscriptions } from "@/server/services/billing";
 import { Card, EmptyState, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { SubscriptionBadge } from "@/components/ui/status-badges";
 import { formatDate, formatRupees } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Subscriptions" };
 
 export default async function SubscriptionsPage() {
+  await requireAdmin();
   const rows = await adminListSubscriptions();
   return (
     <>

@@ -2,10 +2,12 @@ import Link from "next/link";
 import { adminListPlatforms } from "@/server/services/catalog";
 import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Table, Td } from "@/components/ui/primitives";
 import { PlatformForm } from "@/components/admin/catalog-forms";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Catalog" };
 
 export default async function CatalogPage() {
+  await requireAdmin();
   const rows = await adminListPlatforms();
   return (
     <>

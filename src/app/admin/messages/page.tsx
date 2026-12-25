@@ -3,10 +3,12 @@ import { adminListThreads } from "@/server/services/messaging";
 import { Card, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { requireAdmin } from "@/server/auth/guards";
 
 export const metadata = { title: "Messages" };
 
 export default async function AdminMessagesPage() {
+  await requireAdmin();
   const threads = await adminListThreads();
   return (
     <>

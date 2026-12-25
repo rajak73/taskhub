@@ -9,8 +9,10 @@ import { Card, CardBody, CardHeader, DetailList, PageHeader } from "@/components
 import { ProgressBadge } from "@/components/ui/status-badges";
 import { Markdown } from "@/components/ui/markdown";
 import { formatDateTime } from "@/lib/format";
+import { requireAdmin } from "@/server/auth/guards";
 
 export default async function SubmissionPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const { id } = await params;
   const s = await loadOr404(getSubmission(id));
   const { task } = s;

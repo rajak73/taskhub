@@ -146,8 +146,6 @@ export const projectInput = z.object({
   slug: zOptionalText(60),
   description: zText(5, 2000),
   status: z.enum(projectStatusEnum.enumValues),
-  /** Rupees in the form, stored as paise. Empty = free. */
-  priceRupees: z.preprocess((v) => (v === "" || v == null ? 0 : v), z.coerce.number().min(0, "Can't be negative").max(100_000)),
   isActive: zCheckbox,
   sortOrder: zInt(0, 9999).default(0),
 });
