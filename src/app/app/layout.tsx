@@ -19,7 +19,6 @@ export default async function MemberLayout({ children }: { children: ReactNode }
         { href: "/app/platforms", label: "Platforms" },
         ...(settings.paymentsEnabled ? [{ href: "/app/billing", label: "Subscription" }] : []),
         { href: "/app/messages", label: "Messages", badge: unread },
-        { href: "/app/games", label: "🧩 Break zone" },
       ]}
     >
       {children}
