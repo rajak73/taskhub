@@ -38,7 +38,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const [{ member, contacts, grants, subscriptions, interestedPlatforms }, progress, taskOptions, devices, loginEvents, settings] = await Promise.all([
     loadOr404(getMemberDetail(id)),
-    listMemberProgress(id),
+    listMemberProgress(id, { includeHidden: true }),
     adminListAllTasksForPicker(),
     listMemberDevices(id),
     listLoginEvents({ userId: id, limit: 15 }),

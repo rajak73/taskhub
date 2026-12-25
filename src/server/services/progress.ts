@@ -152,8 +152,12 @@ export async function reviewSubmission(
   });
 }
 
-/** A member's work across all projects (member dashboard + admin member page). */
-export async function listMemberProgress(userId: string) {
+/**
+ * A member's work across all projects (member dashboard + admin member page).
+ * Tasks a member can't open any more (unpublished, hidden project/platform) are left
+ * out unless `includeHidden`, so the dashboard never links to a 404.
+ */
+export async function listMemberProgress(userId: string, { includeHidden = false } = {}) {
   return db
     .select({
       progressId: schema.taskProgress.id,
@@ -171,7 +175,12 @@ export async function listMemberProgress(userId: string) {
     .innerJoin(schema.tasks, eq(schema.tasks.id, schema.taskProgress.taskId))
     .innerJoin(schema.projects, eq(schema.projects.id, schema.tasks.projectId))
     .innerJoin(schema.platforms, eq(schema.platforms.id, schema.projects.platformId))
-    .where(eq(schema.taskProgress.userId, userId))
+    .where(
+      and(
+        eq(schema.taskProgress.userId, userId),
+        includeHidden ? undefined : and(eq(schema.tasks.isPublished, true), eq(schema.projects.isActive, true), eq(schema.platforms.isActive, true)),
+      ),
+    )
     .orderBy(desc(schema.taskProgress.updatedAt));
 }
 
