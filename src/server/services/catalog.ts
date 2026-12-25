@@ -89,7 +89,7 @@ export async function listPublicCatalog() {
         projects: {
           where: eq(schema.projects.isActive, true),
           orderBy: [asc(schema.projects.sortOrder), asc(schema.projects.name)],
-          columns: { id: true, name: true, description: true, status: true, pricePerTaskPaise: true },
+          columns: { id: true, name: true, description: true, status: true },
         },
       },
     }),
@@ -284,7 +284,6 @@ export type ProjectInput = {
   slug?: string;
   description: string;
   status: ProjectStatus;
-  priceRupees: number;
   isActive: boolean;
   sortOrder: number;
 };
@@ -296,7 +295,6 @@ export async function saveProject(adminId: string, input: ProjectInput) {
     slug: slugify(input.slug || input.name),
     description: input.description,
     status: input.status,
-    pricePerTaskPaise: Math.round(input.priceRupees * 100),
     isActive: input.isActive,
     sortOrder: input.sortOrder,
   };

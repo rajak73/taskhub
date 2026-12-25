@@ -21,7 +21,7 @@ export default async function SettingsPage() {
             <Checkbox
               name="paymentsEnabled"
               label="Payments ON"
-              hint="OFF (recommended for now): every task is open and prices show as “Free”. ON: per-task prices show and locked tasks need a subscription."
+              hint="OFF (recommended for now): every task is open. ON: task 1 of each project stays free and the rest need a plan."
               defaultChecked={s.paymentsEnabled}
             />
             <Input

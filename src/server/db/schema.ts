@@ -180,7 +180,7 @@ export const projects = pgTable(
     name: text("name").notNull(),
     description: text("description").notNull(),
     status: projectStatusEnum("status").notNull().default("LIVE"),
-    /** Price per task in paise. 0 = free (shown as "Free"). */
+    /** Unused: members pay through plans, not per task. Kept so existing values aren't lost. */
     pricePerTaskPaise: integer("price_per_task_paise").notNull().default(0),
     /** The last Markdown guide imported for this project; tasks are built from it. */
     guideMarkdown: text("guide_markdown"),
